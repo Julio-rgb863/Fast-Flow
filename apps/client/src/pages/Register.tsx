@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import Logo from '../components/Logo';
 import Spinner from '../components/Spinner';
 import { GoogleIcon, XIcon, FacebookIcon } from '../components/Icons';
+import SocialAuthModal from '../components/SocialAuthModal';
 import api from '../services/api';
 
 export default function Register() {
@@ -13,7 +15,8 @@ export default function Register() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [socialNotice, setSocialNotice] = useState('');
+  const [socialModalProvider, setSocialModalProvider] = useState<'Google' | 'X' | 'Facebook' | null>(null);
+  const { login } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
 
@@ -31,11 +34,13 @@ export default function Register() {
     }
   }
 
-  function handleSocialLogin(provider: string) {
-    setSocialNotice(`Cadastro via ${provider} em desenvolvimento.`);
-    setTimeout(() => {
-      setSocialNotice('');
-    }, 3500);
+  function handleSocialLogin(provider: 'Google' | 'X' | 'Facebook') {
+    setSocialModalProvider(provider);
+  }
+
+  function handleSocialSuccess(data: { token: string; user: any }) {
+    login(data.token, data.user);
+    navigate('/');
   }
 
   return (
@@ -101,23 +106,6 @@ export default function Register() {
               }}
             >
               {error}
-            </div>
-          )}
-
-          {socialNotice && (
-            <div
-              style={{
-                background: 'rgba(99, 102, 241, 0.1)',
-                border: '1px solid rgba(99, 102, 241, 0.25)',
-                borderRadius: '8px',
-                padding: '0.65rem 0.85rem',
-                marginBottom: '1.25rem',
-                color: '#a5b4fc',
-                fontSize: '0.82rem',
-                textAlign: 'center',
-              }}
-            >
-              {socialNotice}
             </div>
           )}
 
@@ -272,6 +260,14 @@ export default function Register() {
           </span>
         </div>
       </div>
+
+      {/* Interactive Functional Social Auth Modal */}
+      <SocialAuthModal
+        isOpen={Boolean(socialModalProvider)}
+        provider={socialModalProvider}
+        onClose={() => setSocialModalProvider(null)}
+        onSuccess={handleSocialSuccess}
+      />
     </div>
   );
 }

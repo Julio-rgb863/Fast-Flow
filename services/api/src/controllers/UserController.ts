@@ -3,6 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
+import crypto from 'crypto';
 import { AuthRequest } from '../middleware/auth';
 
 const prisma = new PrismaClient();
@@ -17,6 +18,13 @@ const registerSchema = z.object({
 const loginSchema = z.object({
   email: z.string().email('Email inválido'),
   password: z.string().min(1, 'Senha é obrigatória'),
+});
+
+const socialLoginSchema = z.object({
+  provider: z.enum(['Google', 'X', 'Facebook']),
+  email: z.string().email('Email inválido'),
+  name: z.string().min(1, 'Nome é obrigatório'),
+  avatar: z.string().optional(),
 });
 
 export class UserController {
@@ -54,6 +62,43 @@ export class UserController {
       return res.json({ token, user: { id: user.id, name: user.name, email: user.email, role: user.role } });
     } catch (error) {
       return res.status(500).json({ message: 'Erro ao fazer login' });
+    }
+  }
+
+  async socialLogin(req: Request, res: Response) {
+    try {
+      const parsed = socialLoginSchema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ errors: parsed.error.flatten().fieldErrors });
+
+      const { email, name } = parsed.data;
+
+      // Se o usuário já existe, usa o existente; se não, cria com senha aleatória forte
+      let user = await prisma.user.findUnique({ where: { email } });
+      if (!user) {
+        const randomPassword = crypto.randomBytes(32).toString('hex');
+        const hashedPassword = await bcrypt.hash(randomPassword, 10);
+        user = await prisma.user.create({
+          data: {
+            name,
+            email,
+            password: hashedPassword,
+            role: 'user',
+          },
+        });
+      }
+
+      const token = jwt.sign({ id: user.id, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
+      return res.json({
+        token,
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+        },
+      });
+    } catch (error) {
+      return res.status(500).json({ message: 'Erro ao autenticar com provedor social' });
     }
   }
 

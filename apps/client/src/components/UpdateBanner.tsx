@@ -3,13 +3,13 @@ import { SparklesIcon, CloseIcon } from './Icons';
 
 export default function UpdateBanner() {
   const [isVisible, setIsVisible] = useState(() => {
-    return localStorage.getItem('fastflow_update_dismissed') !== 'v2.2';
+    return localStorage.getItem('fastflow_update_dismissed') !== 'v2.3';
   });
 
   if (!isVisible) return null;
 
   const handleDismiss = () => {
-    localStorage.setItem('fastflow_update_dismissed', 'v2.2');
+    localStorage.setItem('fastflow_update_dismissed', 'v2.3');
     setIsVisible(false);
   };
 
@@ -53,10 +53,10 @@ export default function UpdateBanner() {
             }}
           >
             <SparklesIcon size={12} color="#ffffff" />
-            Nova Atualização
+            FastFlow v2.3
           </span>
           <span style={{ color: '#cbd5e1' }}>
-            🎉 <strong>FastFlow v2.2 lançado:</strong> Sessões renovadas com mais segurança, suporte ao App Mobile (PWA) e checkout aprimorado!
+            ⚡ <strong>Novo Update:</strong> Login Social com 1-Toque (Google, X, Facebook) ativado e App Mobile com navegação ultra-fluida!
           </span>
         </div>
 

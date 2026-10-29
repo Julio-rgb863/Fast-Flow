@@ -6,6 +6,7 @@ import LanguageSwitcher from '../components/LanguageSwitcher';
 import Logo from '../components/Logo';
 import Spinner from '../components/Spinner';
 import { GoogleIcon, XIcon, FacebookIcon, CloseIcon, CheckIcon } from '../components/Icons';
+import SocialAuthModal from '../components/SocialAuthModal';
 import api from '../services/api';
 
 export default function Login() {
@@ -20,8 +21,8 @@ export default function Login() {
   const [forgotLoading, setForgotLoading] = useState(false);
   const [forgotSuccess, setForgotSuccess] = useState(false);
 
-  // Social notice
-  const [socialNotice, setSocialNotice] = useState('');
+  // Social Auth Modal state
+  const [socialModalProvider, setSocialModalProvider] = useState<'Google' | 'X' | 'Facebook' | null>(null);
 
   const { login } = useAuth();
   const { t } = useLanguage();
@@ -42,11 +43,13 @@ export default function Login() {
     }
   }
 
-  function handleSocialLogin(provider: string) {
-    setSocialNotice(`Autenticação com ${provider} em desenvolvimento.`);
-    setTimeout(() => {
-      setSocialNotice('');
-    }, 3500);
+  function handleSocialLogin(provider: 'Google' | 'X' | 'Facebook') {
+    setSocialModalProvider(provider);
+  }
+
+  function handleSocialSuccess(data: { token: string; user: any }) {
+    login(data.token, data.user);
+    navigate('/');
   }
 
   async function handleForgotPassword(e: React.FormEvent) {
@@ -122,23 +125,6 @@ export default function Login() {
               }}
             >
               {error}
-            </div>
-          )}
-
-          {socialNotice && (
-            <div
-              style={{
-                background: 'rgba(99, 102, 241, 0.1)',
-                border: '1px solid rgba(99, 102, 241, 0.25)',
-                borderRadius: '8px',
-                padding: '0.65rem 0.85rem',
-                marginBottom: '1.25rem',
-                color: '#a5b4fc',
-                fontSize: '0.82rem',
-                textAlign: 'center',
-              }}
-            >
-              {socialNotice}
             </div>
           )}
 
@@ -420,6 +406,14 @@ export default function Login() {
           </div>
         </div>
       )}
+
+      {/* Interactive Functional Social Auth Modal */}
+      <SocialAuthModal
+        isOpen={Boolean(socialModalProvider)}
+        provider={socialModalProvider}
+        onClose={() => setSocialModalProvider(null)}
+        onSuccess={handleSocialSuccess}
+      />
     </div>
   );
 }
