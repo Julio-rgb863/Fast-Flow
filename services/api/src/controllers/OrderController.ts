@@ -1,6 +1,7 @@
-import { Request, Response } from 'express';
+﻿import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
+import crypto from 'crypto';
 import { AuthRequest } from '../middleware/auth';
 
 const prisma = new PrismaClient();
@@ -8,6 +9,7 @@ const prisma = new PrismaClient();
 const createOrderSchema = z.object({
   eventId: z.string().uuid({ message: 'eventId inválido' }),
   quantity: z.number().int().positive({ message: 'Quantidade deve ser positiva' }),
+  ticketBatchId: z.string().uuid().optional(),
 });
 
 const cancelOrderParamsSchema = z.object({
@@ -20,20 +22,43 @@ export class OrderController {
       const parsed = createOrderSchema.safeParse(req.body);
       if (!parsed.success) return res.status(400).json({ errors: parsed.error.format() });
 
-      const { eventId, quantity } = parsed.data;
+      const { eventId, quantity, ticketBatchId } = parsed.data;
       const userId = req.userId as string;
 
       const order = await prisma.$transaction(async (tx) => {
         const event = await tx.event.findUnique({ where: { id: eventId } });
         if (!event) throw new Error('EVENTO_NAO_ENCONTRADO');
 
-        const ingressosDisponiveis = event.totalTickets - event.soldTickets;
-        if (quantity > ingressosDisponiveis) throw new Error('INGRESSOS_INSUFICIENTES');
+        let price = event.price;
+        if (ticketBatchId) {
+          const batch = await tx.ticketBatch.findUnique({ where: { id: ticketBatchId } });
+          if (!batch || batch.eventId !== eventId) throw new Error('LOTE_INVALIDO');
+          const batchAvailable = batch.totalQty - batch.soldQty;
+          if (quantity > batchAvailable) throw new Error('INGRESSOS_LOTE_INSUFICIENTES');
+          price = batch.price;
 
-        const total = event.price * quantity;
+          await tx.ticketBatch.update({
+            where: { id: ticketBatchId },
+            data: { soldQty: { increment: quantity } },
+          });
+        } else {
+          const ingressosDisponiveis = event.totalTickets - event.soldTickets;
+          if (quantity > ingressosDisponiveis) throw new Error('INGRESSOS_INSUFICIENTES');
+        }
+
+        const total = price * quantity;
+        const qrCode = `FF-${crypto.randomUUID()}`;
+
         const newOrder = await tx.order.create({
-          data: { userId, eventId, quantity, total },
-          include: { event: true },
+          data: {
+            userId,
+            eventId,
+            ticketBatchId: ticketBatchId || null,
+            quantity,
+            total,
+            qrCode,
+          },
+          include: { event: true, batch: true },
         });
 
         await tx.event.update({
@@ -47,7 +72,9 @@ export class OrderController {
       return res.status(201).json(order);
     } catch (error: any) {
       if (error.message === 'EVENTO_NAO_ENCONTRADO') return res.status(404).json({ message: 'Evento não encontrado' });
-      if (error.message === 'INGRESSOS_INSUFICIENTES') return res.status(400).json({ message: 'Ingressos insuficientes' });
+      if (error.message === 'LOTE_INVALIDO') return res.status(400).json({ message: 'Lote selecionado inválido' });
+      if (error.message === 'INGRESSOS_LOTE_INSUFICIENTES') return res.status(400).json({ message: 'Ingressos insuficientes neste lote' });
+      if (error.message === 'INGRESSOS_INSUFICIENTES') return res.status(400).json({ message: 'Ingressos insuficientes no evento' });
       return res.status(500).json({ message: 'Erro ao criar pedido' });
     }
   }
@@ -58,7 +85,25 @@ export class OrderController {
       const orders = await prisma.order.findMany({
         where: { userId },
         include: {
-          event: { select: { id: true, name: true, date: true, location: true, price: true } },
+          event: {
+            select: {
+              id: true,
+              name: true,
+              date: true,
+              endDate: true,
+              location: true,
+              price: true,
+              bannerUrl: true,
+              category: true,
+            },
+          },
+          batch: {
+            select: {
+              id: true,
+              name: true,
+              price: true,
+            },
+          },
         },
         orderBy: { createdAt: 'desc' },
       });
@@ -87,6 +132,13 @@ export class OrderController {
           where: { id: order.eventId },
           data: { soldTickets: { decrement: order.quantity } },
         });
+
+        if (order.ticketBatchId) {
+          await tx.ticketBatch.update({
+            where: { id: order.ticketBatchId },
+            data: { soldQty: { decrement: order.quantity } },
+          });
+        }
       });
 
       return res.json({ message: 'Pedido cancelado com sucesso' });
@@ -106,6 +158,7 @@ export class OrderController {
         include: {
           user: { select: { id: true, name: true, email: true } },
           event: { select: { id: true, name: true, date: true, location: true } },
+          batch: true,
         },
       });
 
@@ -117,17 +170,24 @@ export class OrderController {
         return res.status(400).json({ valid: false, message: 'Ingresso cancelado', status: order.status });
       }
 
+      if (order.checkedIn) {
+        return res.status(400).json({ valid: false, message: 'Ingresso já utilizado', checkedInAt: order.checkedInAt, status: 'used' });
+      }
+
       return res.json({
         valid: true,
         message: 'Ingresso válido',
         ticket: {
           orderId: order.id,
+          qrCode: order.qrCode,
           status: order.status,
+          checkedIn: order.checkedIn,
           quantity: order.quantity,
           customer: order.user.name,
           event: order.event.name,
           date: order.event.date,
           location: order.event.location,
+          batchName: order.batch?.name || 'Geral',
         },
       });
     } catch (error) {

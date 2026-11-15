@@ -8,38 +8,112 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(uuid())
+  id        String    @id @default(uuid())
   name      String
-  email     String   @unique
+  email     String    @unique
   password  String
-  role      String   @default("user")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  role      String    @default("user")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
   orders    Order[]
+  checkIns  CheckIn[]
 }
 
 model Event {
-  id           String   @id @default(uuid())
+  id           String       @id @default(uuid())
   name         String
   description  String
   date         DateTime
+  endDate      DateTime?
   location     String
   totalTickets Int
-  soldTickets  Int      @default(0)
+  soldTickets  Int          @default(0)
   price        Float
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  bannerUrl    String?
+  category     String?
+  status       String       @default("active")
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
   orders       Order[]
+  batches      TicketBatch[]
+  artists      Artist[]
+  images       EventImage[]
+  sponsors     Sponsor[]
+}
+
+model TicketBatch {
+  id        String   @id @default(uuid())
+  eventId   String
+  name      String
+  price     Float
+  totalQty  Int
+  soldQty   Int      @default(0)
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  orders    Order[]
 }
 
 model Order {
-  id        String   @id @default(uuid())
-  userId    String
+  id            String       @id @default(uuid())
+  userId        String
+  eventId       String
+  ticketBatchId String?
+  quantity      Int
+  total         Float
+  status        String       @default("pending")
+  qrCode        String       @unique @default(uuid())
+  checkedIn     Boolean      @default(false)
+  checkedInAt   DateTime?
+  createdAt     DateTime     @default(now())
+  user          User         @relation(fields: [userId], references: [id])
+  event         Event        @relation(fields: [eventId], references: [id])
+  batch         TicketBatch? @relation(fields: [ticketBatchId], references: [id])
+  checkIns      CheckIn[]
+}
+
+model CheckIn {
+  id         String   @id @default(uuid())
+  orderId    String
+  operatorId String?
+  createdAt  DateTime @default(now())
+  order      Order    @relation(fields: [orderId], references: [id])
+  operator   User?    @relation(fields: [operatorId], references: [id])
+}
+
+model Artist {
+  id        String    @id @default(uuid())
   eventId   String
-  quantity  Int
-  total     Float
-  status    String   @default("pending")
+  name      String
+  bio       String?
+  photoUrl  String?
+  stage     String?
+  startTime DateTime?
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+  event     Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+}
+
+model EventImage {
+  id        String   @id @default(uuid())
+  eventId   String
+  url       String
+  caption   String?
+  sortOrder Int      @default(0)
   createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id])
-  event     Event    @relation(fields: [eventId], references: [id])
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+}
+
+model Sponsor {
+  id         String   @id @default(uuid())
+  eventId    String
+  name       String
+  logoUrl    String?
+  websiteUrl String?
+  tier       String   @default("standard")
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  event      Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
 }

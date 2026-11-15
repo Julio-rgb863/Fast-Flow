@@ -1,4 +1,4 @@
-import 'dotenv/config';
+﻿import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -11,6 +11,9 @@ import ordersRouter from './routes/orders';
 import paymentsRouter from './routes/payments';
 import stripeRouter from './routes/stripe';
 import adminRouter from './routes/admin';
+import batchesRouter from './routes/batches';
+import checkinRouter from './routes/checkin';
+import organizerRouter from './routes/organizer';
 
 const app = express();
 const PORT = process.env.PORT ? Number(process.env.PORT) : 3000;
@@ -75,7 +78,7 @@ app.use((req, res, next) => {
 });
 
 app.get('/', (req, res) => {
-  res.json({ message: 'FestFlow API rodando!', version: '1.0.0' });
+  res.json({ message: 'FastFlow API rodando!', version: '3.0.0' });
 });
 
 app.get('/health', (req, res) => {
@@ -88,6 +91,9 @@ app.use('/orders', ordersRouter);
 app.use('/payments', paymentsRouter);
 app.use('/stripe', stripeRouter);
 app.use('/admin', adminRouter);
+app.use('/batches', batchesRouter);
+app.use('/checkin', checkinRouter);
+app.use('/organizer', organizerRouter);
 
 // Handler de erros global
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {

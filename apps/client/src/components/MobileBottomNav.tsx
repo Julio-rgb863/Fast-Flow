@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+﻿import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { HomeIcon, TicketIcon, ShoppingBagIcon, UserIcon } from './Icons';
 
@@ -7,9 +7,9 @@ export default function MobileBottomNav() {
 
   const navItems = [
     { to: '/', label: 'Início', icon: HomeIcon },
-    { to: '/#eventos', label: 'Ingressos', icon: TicketIcon },
-    { to: user ? '/my-orders' : '/login', label: 'Pedidos', icon: ShoppingBagIcon },
-    { to: user ? '/my-orders' : '/login', label: user ? 'Perfil' : 'Entrar', icon: UserIcon },
+    { to: user ? '/tickets' : '/login', label: 'Ingressos', icon: TicketIcon },
+    { to: user ? '/organizer' : '/login', label: 'Organizador', icon: ShoppingBagIcon },
+    { to: user ? '/tickets' : '/login', label: user ? 'Perfil' : 'Entrar', icon: UserIcon },
   ];
 
   return (
@@ -26,6 +26,9 @@ export default function MobileBottomNav() {
         justifyContent: 'space-around',
         paddingTop: '0.6rem',
         paddingBottom: 'max(0.6rem, env(safe-area-inset-bottom))',
+        background: 'rgba(7, 8, 11, 0.92)',
+        backdropFilter: 'blur(16px)',
+        borderTop: '1px solid rgba(255, 255, 255, 0.08)',
       }}
       aria-label="Navegação Mobile"
     >

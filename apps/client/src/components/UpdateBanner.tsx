@@ -1,15 +1,15 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { SparklesIcon, CloseIcon } from './Icons';
 
 export default function UpdateBanner() {
   const [isVisible, setIsVisible] = useState(() => {
-    return localStorage.getItem('fastflow_update_dismissed') !== 'v2.3';
+    return localStorage.getItem('fastflow_update_dismissed') !== 'v3.0';
   });
 
   if (!isVisible) return null;
 
   const handleDismiss = () => {
-    localStorage.setItem('fastflow_update_dismissed', 'v2.3');
+    localStorage.setItem('fastflow_update_dismissed', 'v3.0');
     setIsVisible(false);
   };
 
@@ -17,8 +17,8 @@ export default function UpdateBanner() {
     <div
       className="animate-fadeIn"
       style={{
-        background: 'linear-gradient(90deg, rgba(99, 102, 241, 0.15) 0%, rgba(168, 85, 247, 0.12) 50%, rgba(99, 102, 241, 0.15) 100%)',
-        borderBottom: '1px solid rgba(129, 140, 248, 0.25)',
+        background: 'linear-gradient(90deg, rgba(99, 102, 241, 0.2) 0%, rgba(168, 85, 247, 0.18) 50%, rgba(16, 185, 129, 0.15) 100%)',
+        borderBottom: '1px solid rgba(129, 140, 248, 0.3)',
         padding: '0.45rem 1.25rem',
         position: 'relative',
         zIndex: 110,
@@ -26,7 +26,7 @@ export default function UpdateBanner() {
     >
       <div
         style={{
-          maxWidth: '1200px',
+          maxWidth: '1240px',
           margin: '0 auto',
           display: 'flex',
           alignItems: 'center',
@@ -53,10 +53,10 @@ export default function UpdateBanner() {
             }}
           >
             <SparklesIcon size={12} color="#ffffff" />
-            FastFlow v2.3
+            FastFlow v3.0 SaaS
           </span>
           <span style={{ color: '#cbd5e1' }}>
-            ⚡ <strong>Novo Update:</strong> Login Social com 1-Toque (Google, X, Facebook) ativado e App Mobile com navegação ultra-fluida!
+            🔥 <strong>Grande Atualização:</strong> Carteira "Meus Ingressos" com QR Code oficial, Painel do Organizador com IA, Scanner de Portaria em tempo real e Lotes Dinâmicos com Mercado Pago Pix!
           </span>
         </div>
 
