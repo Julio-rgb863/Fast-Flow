@@ -37,12 +37,12 @@
     "prisma": "^5.22.0",
     "stripe": "^22.6.0",
     "ts-node": "^10.9.2",
+    "typescript": "^5.3.3",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/jsonwebtoken": "^9.0.10",
     "winston": "^3.19.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "@types/bcryptjs": "^2.4.6",
-    "@types/jsonwebtoken": "^9.0.10",
-    "typescript": "^5.3.3"
   }
 }
