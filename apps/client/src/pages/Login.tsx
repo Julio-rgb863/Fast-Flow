@@ -35,7 +35,11 @@ export default function Login() {
     try {
       const { data } = await api.post('/users/login', { email, password });
       login(data.token, data.user);
-      navigate('/');
+      if (data.user?.role === 'admin') {
+        navigate('/admin');
+      } else {
+        navigate('/');
+      }
     } catch (err: any) {
       setError(err.response?.data?.message || t.auth.loginError);
     } finally {
@@ -49,7 +53,11 @@ export default function Login() {
 
   function handleSocialSuccess(data: { token: string; user: any }) {
     login(data.token, data.user);
-    navigate('/');
+    if (data.user?.role === 'admin') {
+      navigate('/admin');
+    } else {
+      navigate('/');
+    }
   }
 
   async function handleForgotPassword(e: React.FormEvent) {
@@ -271,6 +279,28 @@ export default function Login() {
             >
               {t.auth.signUpHere}
             </Link>
+          </div>
+
+          <div style={{ marginTop: '1rem', textAlign: 'center' }}>
+            <button
+              type="button"
+              onClick={() => {
+                setEmail('julio@festflow.com');
+                setPassword('Admin@2025!');
+              }}
+              style={{
+                background: 'rgba(99, 102, 241, 0.08)',
+                border: '1px dashed rgba(99, 102, 241, 0.3)',
+                color: '#818cf8',
+                borderRadius: '8px',
+                padding: '0.45rem 0.85rem',
+                fontSize: '0.78rem',
+                cursor: 'pointer',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              ⚡ Preencher Login do Admin (Julio Admin)
+            </button>
           </div>
         </div>
 

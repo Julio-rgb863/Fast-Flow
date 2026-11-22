@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+﻿import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -60,16 +60,27 @@ interface OrderItem {
 }
 
 export default function Admin() {
-  const { isAuthenticated, isAdmin, user } = useAuth();
+  const { isAuthenticated, isAdmin, user, login } = useAuth();
   const { t, language } = useLanguage();
   const navigate = useNavigate();
+
+  // Admin inline login state
+  const [adminLoginEmail, setAdminLoginEmail] = useState('julio@festflow.com');
+  const [adminLoginPassword, setAdminLoginPassword] = useState('Admin@2025!');
+  const [adminLoginLoading, setAdminLoginLoading] = useState(false);
+  const [adminLoginError, setAdminLoginError] = useState('');
+
+  // Promote state
+  const [masterPassword, setMasterPassword] = useState('Admin@2025!');
+  const [promoteLoading, setPromoteLoading] = useState(false);
+  const [promoteError, setPromoteError] = useState('');
 
   const [activeTab, setActiveTab] = useState<'dashboard' | 'events' | 'users' | 'orders'>('dashboard');
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [events, setEvents] = useState<EventItem[]>([]);
   const [users, setUsers] = useState<UserItem[]>([]);
   const [orders, setOrders] = useState<OrderItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
   // Modal / Form state para novo evento
@@ -85,12 +96,42 @@ export default function Admin() {
   const [submittingEvent, setSubmittingEvent] = useState(false);
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      navigate('/login');
-      return;
+    if (isAuthenticated && isAdmin) {
+      loadData();
     }
-    loadData();
   }, [isAuthenticated, isAdmin]);
+
+  const handleAdminDirectLogin = async (e: FormEvent) => {
+    e.preventDefault();
+    setAdminLoginLoading(true);
+    setAdminLoginError('');
+    try {
+      const { data } = await api.post('/users/login', {
+        email: adminLoginEmail,
+        password: adminLoginPassword,
+      });
+      login(data.token, data.user);
+    } catch (err: any) {
+      setAdminLoginError(err.response?.data?.message || 'Credenciais inválidas de administrador');
+    } finally {
+      setAdminLoginLoading(false);
+    }
+  };
+
+  const handlePromoteCurrentAccount = async (e: FormEvent) => {
+    e.preventDefault();
+    setPromoteLoading(true);
+    setPromoteError('');
+    try {
+      const { data } = await api.post('/users/promote-to-admin', { masterPassword });
+      login(data.token, data.user);
+      setMessage({ text: 'Acesso administrador ativado com sucesso!', type: 'success' });
+    } catch (err: any) {
+      setPromoteError(err.response?.data?.message || 'Senha mestre incorreta');
+    } finally {
+      setPromoteLoading(false);
+    }
+  };
 
   const loadData = async () => {
     setLoading(true);
@@ -200,18 +241,69 @@ export default function Admin() {
     return (
       <div style={{ minHeight: '100vh', background: '#07080b', color: '#f8fafc', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
         <Logo size={40} />
-        <h1 style={{ marginTop: '1.5rem', color: '#f87171', fontSize: '1.35rem', fontWeight: 650 }}>
-          {t.admin.restrictedAccess}
+        <h1 style={{ marginTop: '1.5rem', color: '#f8fafc', fontSize: '1.35rem', fontWeight: 650 }}>
+          Acesso Administrativo FastFlow
         </h1>
-        <p style={{ color: '#64748b', marginTop: '0.5rem', textAlign: 'center', maxWidth: '400px', fontSize: '0.88rem' }}>
-          {t.admin.restrictedNotice}
+        <p style={{ color: '#64748b', marginTop: '0.5rem', textAlign: 'center', maxWidth: '400px', fontSize: '0.88rem', marginBottom: '2rem' }}>
+          {isAuthenticated
+            ? 'Sua conta não tem permissão de administrador. Use as credenciais do admin ou promova sua conta.'
+            : 'Faça login com credenciais administrativas para acessar o painel.'}
         </p>
-        <button
-          onClick={() => navigate('/')}
-          className="btn-secondary"
-          style={{ marginTop: '1.5rem' }}
-        >
-          {t.admin.backToHome}
+
+        {/* Formulário de login direto como admin */}
+        <div style={{ width: '100%', maxWidth: '380px', background: '#0d0f15', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '16px', padding: '1.75rem', marginBottom: '1rem' }}>
+          <h3 style={{ fontSize: '1rem', fontWeight: 650, margin: '0 0 1rem 0', color: '#f8fafc' }}>Login como Administrador</h3>
+          {adminLoginError && (
+            <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#f87171', padding: '0.75rem', borderRadius: '8px', fontSize: '0.82rem', marginBottom: '1rem' }}>
+              {adminLoginError}
+            </div>
+          )}
+          <form onSubmit={handleAdminDirectLogin} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+            <input
+              type="email"
+              value={adminLoginEmail}
+              onChange={(e) => setAdminLoginEmail(e.target.value)}
+              placeholder="Email admin"
+              required
+              style={{ background: '#151922', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', padding: '0.65rem 0.85rem', color: '#fff', fontSize: '0.9rem', outline: 'none', width: '100%', boxSizing: 'border-box' }}
+            />
+            <input
+              type="password"
+              value={adminLoginPassword}
+              onChange={(e) => setAdminLoginPassword(e.target.value)}
+              placeholder="Senha admin"
+              required
+              style={{ background: '#151922', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', padding: '0.65rem 0.85rem', color: '#fff', fontSize: '0.9rem', outline: 'none', width: '100%', boxSizing: 'border-box' }}
+            />
+            <button type="submit" disabled={adminLoginLoading} className="btn-primary" style={{ padding: '0.65rem', width: '100%' }}>
+              {adminLoginLoading ? 'Verificando...' : 'Entrar como Admin'}
+            </button>
+          </form>
+        </div>
+
+        {/* Promover conta atual (se já estiver logado como não-admin) */}
+        {isAuthenticated && (
+          <div style={{ width: '100%', maxWidth: '380px', background: '#0d0f15', border: '1px solid rgba(99,102,241,0.2)', borderRadius: '16px', padding: '1.5rem', marginBottom: '1rem' }}>
+            <h3 style={{ fontSize: '0.95rem', fontWeight: 650, margin: '0 0 0.75rem 0', color: '#818cf8' }}>Ou promova sua conta atual</h3>
+            {promoteError && <div style={{ color: '#f87171', fontSize: '0.82rem', marginBottom: '0.5rem' }}>{promoteError}</div>}
+            <form onSubmit={handlePromoteCurrentAccount} style={{ display: 'flex', gap: '0.75rem' }}>
+              <input
+                type="password"
+                value={masterPassword}
+                onChange={(e) => setMasterPassword(e.target.value)}
+                placeholder="Senha mestre"
+                required
+                style={{ flex: 1, background: '#151922', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', padding: '0.55rem 0.75rem', color: '#fff', fontSize: '0.85rem', outline: 'none' }}
+              />
+              <button type="submit" disabled={promoteLoading} className="btn-secondary" style={{ padding: '0.55rem 1rem', fontSize: '0.82rem', whiteSpace: 'nowrap' }}>
+                {promoteLoading ? '...' : 'Promover'}
+              </button>
+            </form>
+          </div>
+        )}
+
+        <button onClick={() => navigate('/')} className="btn-secondary" style={{ marginTop: '0.5rem' }}>
+          Voltar para a Home
         </button>
       </div>
     );

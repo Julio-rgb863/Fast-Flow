@@ -4,6 +4,8 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import hpp from 'hpp';
+import bcrypt from 'bcryptjs';
+import { PrismaClient } from '@prisma/client';
 import logger from './logger';
 import eventsRouter from './routes/events';
 import usersRouter from './routes/users';
@@ -15,16 +17,13 @@ import batchesRouter from './routes/batches';
 import checkinRouter from './routes/checkin';
 import organizerRouter from './routes/organizer';
 
+const prisma = new PrismaClient();
 const app = express();
 const PORT = process.env.PORT ? Number(process.env.PORT) : 3000;
 
-// Necessário para funcionar atrás de proxy (Render, Vercel, etc.)
 app.set('trust proxy', 1);
-
-// Helmet
 app.use(helmet());
 
-// CORS dinâmico para suportar localhost, Vercel e domínio configurado
 const allowedOrigins = [
   'http://localhost:5173',
   'http://localhost:3000',
@@ -46,7 +45,6 @@ app.use(cors({
   credentials: true,
 }));
 
-// Rate Limiting global
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 100,
@@ -56,7 +54,6 @@ const limiter = rateLimit({
 });
 app.use(limiter);
 
-// Rate Limiting para auth
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 30,
@@ -65,13 +62,9 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-// HPP
 app.use(hpp());
-
-// Body parser
 app.use(express.json({ limit: '10kb' }));
 
-// Logger de requisições
 app.use((req, res, next) => {
   logger.info(`${req.method} ${req.path} — IP: ${req.ip}`);
   next();
@@ -95,12 +88,41 @@ app.use('/batches', batchesRouter);
 app.use('/checkin', checkinRouter);
 app.use('/organizer', organizerRouter);
 
-// Handler de erros global
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
   logger.error(`Erro: ${err.message} — ${req.method} ${req.path}`);
   res.status(500).json({ message: 'Erro interno do servidor' });
 });
 
-app.listen(PORT, () => {
+async function ensureAdminUser() {
+  try {
+    const adminEmail = 'julio@festflow.com';
+    const adminPass = 'Admin@2025!';
+    const hashedPassword = await bcrypt.hash(adminPass, 10);
+
+    const existing = await prisma.user.findUnique({ where: { email: adminEmail } });
+    if (!existing) {
+      await prisma.user.create({
+        data: {
+          name: 'Julio Admin',
+          email: adminEmail,
+          password: hashedPassword,
+          role: 'admin',
+        },
+      });
+      logger.info(`✅ Admin principal criado no startup: ${adminEmail}`);
+    } else if (existing.role !== 'admin') {
+      await prisma.user.update({
+        where: { id: existing.id },
+        data: { role: 'admin', password: hashedPassword },
+      });
+      logger.info(`✅ Admin principal atualizado no startup: ${adminEmail}`);
+    }
+  } catch (err: any) {
+    logger.error('Erro ao verificar admin no startup: ' + err?.message);
+  }
+}
+
+app.listen(PORT, async () => {
   logger.info(`Servidor rodando na porta ${PORT}`);
+  await ensureAdminUser();
 });
