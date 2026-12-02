@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://img.shields.io/badge/Status-Em%20Desenvolvimento-9333EA?style=for-the-badge"/>
+<img src="https://img.shields.io/badge/Status-Em%20No Ar-9333EA?style=for-the-badge"/>
 <img src="https://img.shields.io/badge/Versão-1.0.0-A855F7?style=for-the-badge"/>
 <img src="https://img.shields.io/badge/Licença-MIT-7C3AED?style=for-the-badge"/>
 
